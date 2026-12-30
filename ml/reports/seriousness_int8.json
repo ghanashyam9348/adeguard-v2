@@ -1,0 +1,27 @@
+{
+  "size_mb": 110.105823,
+  "temperature": 1.832337468742243,
+  "brier_before_calibration": 0.05606745576358565,
+  "test": {
+    "average_precision": {
+      "value": 0.8871498398364306,
+      "ci_low": 0.8610057258933267,
+      "ci_high": 0.9131378533464681
+    },
+    "roc_auc": {
+      "value": 0.965198199090739,
+      "ci_low": 0.9552868302060934,
+      "ci_high": 0.9744884460113061
+    },
+    "brier": 0.04999155605952489,
+    "threshold": 0.11608784817456326,
+    "recall": 0.8442367601246106,
+    "precision": 0.7465564738292011,
+    "flagged_share": 0.17979197622585438
+  },
+  "explanations": {
+    "reports": 100,
+    "mean_score_drop_top_3": 0.3510248392820358,
+    "mean_score_drop_random_3": 0.07332418482750654
+  }
+}

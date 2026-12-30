@@ -1,0 +1,19 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+node_modules/
+dist/
+# Data and model weights never go into git
+/data/
+*.safetensors
+*.onnx
+*.joblib
+*.pt
+*.pth
+# Trained models: rebuilt by ml/, published outside git
+/artifacts/

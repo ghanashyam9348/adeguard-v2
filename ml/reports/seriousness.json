@@ -1,0 +1,151 @@
+{
+  "split": {
+    "train": {
+      "reports": 14602,
+      "serious_rate": 0.09628817970141076
+    },
+    "val": {
+      "reports": 2265,
+      "serious_rate": 0.07328918322295806
+    },
+    "test": {
+      "reports": 2019,
+      "serious_rate": 0.1589895988112927
+    }
+  },
+  "target_recall": 0.8,
+  "seed": 42,
+  "tfidf_logreg": {
+    "val_average_precision": 0.7349722863145985,
+    "test": {
+      "average_precision": {
+        "value": 0.8491689447334181,
+        "ci_low": 0.8137701772808031,
+        "ci_high": 0.8796152713178546
+      },
+      "roc_auc": {
+        "value": 0.95954100297583,
+        "ci_low": 0.95003097881425,
+        "ci_high": 0.968481227239259
+      },
+      "brier": 0.05791681538661005,
+      "threshold": 0.13324138846730896,
+      "recall": 0.822429906542056,
+      "precision": 0.6821705426356589,
+      "flagged_share": 0.19167904903417535
+    },
+    "test_average_precision_by_source": {
+      "company": {
+        "reports": 847,
+        "serious_rate": 0.10861865407319952,
+        "average_precision": 0.9274273491302389
+      },
+      "other": {
+        "reports": 1172,
+        "serious_rate": 0.19539249146757678,
+        "average_precision": 0.8114133990384509
+      }
+    }
+  },
+  "biobert": {
+    "val_average_precision": 0.7954559499801234,
+    "test": {
+      "average_precision": {
+        "value": 0.8881833083336885,
+        "ci_low": 0.8625440205050384,
+        "ci_high": 0.9143211123820402
+      },
+      "roc_auc": {
+        "value": 0.9653871698057821,
+        "ci_low": 0.9557212380491352,
+        "ci_high": 0.9745593749729586
+      },
+      "brier": 0.056174645351326886,
+      "threshold": 0.02143023908138275,
+      "recall": 0.8442367601246106,
+      "precision": 0.7445054945054945,
+      "flagged_share": 0.1802872709262011
+    },
+    "test_average_precision_by_source": {
+      "company": {
+        "reports": 847,
+        "serious_rate": 0.10861865407319952,
+        "average_precision": 0.9885356242280752
+      },
+      "other": {
+        "reports": 1172,
+        "serious_rate": 0.19539249146757678,
+        "average_precision": 0.8187600376824146
+      }
+    }
+  },
+  "tfidf_logreg_outcome_words_masked": {
+    "val_average_precision": 0.6643595311193259,
+    "test": {
+      "average_precision": {
+        "value": 0.7752068679114983,
+        "ci_low": 0.7309086871827557,
+        "ci_high": 0.8156241834146329
+      },
+      "roc_auc": {
+        "value": 0.9384643469135395,
+        "ci_low": 0.9256797083240739,
+        "ci_high": 0.9497825245462594
+      },
+      "brier": 0.07243378629620928,
+      "threshold": 0.08940546171262939,
+      "recall": 0.8099688473520249,
+      "precision": 0.5909090909090909,
+      "flagged_share": 0.21792966815255077
+    },
+    "test_average_precision_by_source": {
+      "company": {
+        "reports": 847,
+        "serious_rate": 0.10861865407319952,
+        "average_precision": 0.7739664399262142
+      },
+      "other": {
+        "reports": 1172,
+        "serious_rate": 0.19539249146757678,
+        "average_precision": 0.772554499024653
+      }
+    }
+  },
+  "biobert_outcome_words_masked": {
+    "val_average_precision": 0.7630231399942319,
+    "test": {
+      "average_precision": {
+        "value": 0.8503825616566043,
+        "ci_low": 0.8133888587492015,
+        "ci_high": 0.8820579777843388
+      },
+      "roc_auc": {
+        "value": 0.9595547629793526,
+        "ci_low": 0.9497448366512842,
+        "ci_high": 0.9686388308028645
+      },
+      "brier": 0.0618378707305049,
+      "threshold": 0.0448688268661499,
+      "recall": 0.8411214953271028,
+      "precision": 0.7012987012987013,
+      "flagged_share": 0.1906884596334819
+    },
+    "test_average_precision_by_source": {
+      "company": {
+        "reports": 847,
+        "serious_rate": 0.10861865407319952,
+        "average_precision": 0.9346418336477261
+      },
+      "other": {
+        "reports": 1172,
+        "serious_rate": 0.19539249146757678,
+        "average_precision": 0.7976637794049329
+      }
+    }
+  },
+  "biobert_minus_baseline_average_precision": {
+    "value": 0.03901436360027044,
+    "ci_low": 0.016173641678131564,
+    "ci_high": 0.06405323671944635
+  }
+}

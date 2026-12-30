@@ -1,0 +1,34 @@
+{
+  "size_mb": 109.508083,
+  "cpu_ms_per_report": 150.96906189998845,
+  "ade_corpus_test": {
+    "ADE": {
+      "exact_f1": {
+        "value": 0.848260547742413,
+        "ci_low": 0.817218109373325,
+        "ci_high": 0.8794323720661175
+      },
+      "exact_precision": 0.8244604316546763,
+      "exact_recall": 0.8734756097560976,
+      "overlap_f1": 0.9423238623346084,
+      "gold_entities": 656
+    },
+    "DRUG": {
+      "exact_f1": {
+        "value": 0.9124423963133641,
+        "ci_low": 0.8703625235404896,
+        "ci_high": 0.9485513542147292
+      },
+      "exact_precision": 0.9065934065934066,
+      "exact_recall": 0.9183673469387755,
+      "overlap_f1": 0.9511615694315937,
+      "gold_entities": 539
+    }
+  },
+  "vaers_coded_terms": {
+    "reports": 1000,
+    "coded_terms_quoted_in_text": 1192,
+    "recall": 0.7558724832214765,
+    "share_of_words_marked_ade": 0.061684383372223664
+  }
+}

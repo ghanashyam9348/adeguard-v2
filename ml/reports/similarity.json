@@ -1,0 +1,31 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "reports": 19980,
+  "search_symptom_overlap": {
+    "queries": 2019,
+    "corpus": 16867,
+    "k": 5,
+    "embedding": {
+      "value": 0.3152302556295503,
+      "ci_low": 0.3022181217547327,
+      "ci_high": 0.32856005830822105
+    },
+    "tfidf": {
+      "value": 0.32487406713424255,
+      "ci_low": 0.31191596687963813,
+      "ci_high": 0.33764687735623233
+    },
+    "random": {
+      "value": 0.016336787503115346,
+      "ci_low": 0.014554880590886273,
+      "ci_high": 0.018199214626041314
+    }
+  },
+  "clusters": {
+    "clusters": 109,
+    "unclustered_share": 0.28863863863863864,
+    "symptom_overlap_same_cluster": 0.24923081676207334,
+    "symptom_overlap_random_pair": 0.029244425754779046,
+    "adjusted_rand_index_across_seeds": 0.9734905911958145
+  }
+}
