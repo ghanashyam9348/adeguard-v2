@@ -9,7 +9,7 @@ os.environ.update(
         "MODELS_URL": "https://github.com/ghanashyam9348/adeguard-v2/releases/download/models-v1",
         "MODEL_THREADS": "1",  # one CPU; more threads only compete for it
         "TRUSTED_PROXIES": "1",
-        "DAILY_ANALYSES_TOTAL": "500",  # the free plan has 4 CPU hours a month
+        "DAILY_ANALYSES_TOTAL": "200",  # the free plan has 4 CPU hours a month
     }
 )
 

@@ -42,18 +42,19 @@ files of an existing release: running servers check them against `models.json`.
 | 500 MB per Python package | Pandas is an optional extra, and the models (298 MB) are downloaded to `/tmp` on first use and checked by hash |
 | 2 GB memory, 1 CPU | One analysis at a time, one passage per model run, one thread |
 | No always-on process | The open page asks the API to work on its batch for a few seconds at a time |
-| 4 CPU hours a month | At most 500 analyses a day for all accounts together |
+| 4 CPU hours a month | Each started 1,000 characters count as one check: 100 a day per account, 200 for all accounts together |
 
-Measured in a container with one CPU core, 2 GB and a read-only disk. Vercel's own machines will differ.
+Memory and sizes were measured in a container with one CPU core, 2 GB and a read-only disk. Times were
+measured on the live site on 1 January 2027, one or two runs each.
 
 | | |
 |---|---|
 | Python packages | 265 MB |
 | Peak memory of the process | 1.0 GB |
 | Database | 130 MB of Neon's 1 GB |
-| First check after a start, models included | 10 s, with a local download |
-| Typical report (about 450 characters) | 0.5 s |
-| Longest text allowed (10,000 characters) | 15–20 s, with one unexplained run of 233 s |
+| First check after a start, models included | 5–6 s |
+| Ten short reports, models already loaded | 2.6 s |
+| Longest text allowed (10,000 characters) | 35 s |
 
 ## Schema changes
 

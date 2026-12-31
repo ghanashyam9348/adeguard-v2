@@ -1,3 +1,4 @@
+import math
 import time
 import uuid
 from datetime import timedelta
@@ -23,7 +24,7 @@ from adeguard.db.models import Analysis, Batch, BatchItem
 
 router = APIRouter(tags=["analyses"])
 
-DAILY_ANALYSES = 200
+DAILY_ANALYSES = 100  # each started 1,000 characters count as one
 MAX_BATCH = 100
 STEP_SECONDS = 3
 
@@ -44,7 +45,9 @@ class BatchRequest(BaseModel):
     narratives: list[Narrative] = Field(min_length=1, max_length=MAX_BATCH)
 
 
-def spend(session: Db, user: CurrentUser, cost: int) -> None:
+def spend(session: Db, user: CurrentUser, narratives: list[str]) -> None:
+    """Count against the daily limits. Time grows with length, so long texts count for more."""
+    cost = sum(math.ceil(len(n) / 1000) for n in narratives)
     limit(session, f"analyses:{user.id}", DAILY_ANALYSES, timedelta(days=1), cost)
     if total := get_settings().daily_analyses_total:
         limit(session, "analyses:all", total, timedelta(days=1), cost)
@@ -52,7 +55,7 @@ def spend(session: Db, user: CurrentUser, cost: int) -> None:
 
 @router.post("/analyses", status_code=201)
 def analyze(body: AnalysisRequest, session: Db, user: CurrentUser, analyzer: Models) -> AnalysisOut:
-    spend(session, user, 1)
+    spend(session, user, [body.narrative])
     analysis = run_analysis(session, analyzer, user.id, body.narrative)
     session.commit()
     return AnalysisOut.model_validate(analysis)
@@ -106,7 +109,7 @@ def delete_analysis(analysis_id: uuid.UUID, session: Db, user: CurrentUser) -> N
 @router.post("/batches", status_code=202)
 def create_batch(body: BatchRequest, session: Db, user: CurrentUser) -> BatchOut:
     """Store narratives and return at once. POST /batches/{id}/work then processes them."""
-    spend(session, user, len(body.narratives))
+    spend(session, user, body.narratives)
     batch = Batch(user_id=user.id)
     batch.items = [BatchItem(position=i, narrative=n) for i, n in enumerate(body.narratives, 1)]
     session.add(batch)

@@ -172,7 +172,10 @@ export function Layout() {
             <Account />
           </div>
         </div>
-        <nav aria-label="Main" className="overflow-x-auto px-3 pb-2 lg:flex-1">
+        <nav
+          aria-label="Main"
+          className="overflow-x-auto px-3 pb-2 [scrollbar-width:none] lg:flex-1"
+        >
           <div className="flex gap-1 lg:flex-col lg:gap-5">
             {sections.map(({ title, links }) => (
               <div key={title}>

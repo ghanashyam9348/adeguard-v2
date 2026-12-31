@@ -133,8 +133,8 @@ def test_analysis_is_saved_and_private(client: TestClient, engine: Engine) -> No
 def test_daily_quota_covers_batches(client: TestClient) -> None:
     sign_in(client)
     batch = {"narratives": ["A long enough story"] * 100}
-    codes = [client.post("/api/batches", json=batch).status_code for _ in range(3)]
-    assert codes == [202, 202, 429]
+    codes = [client.post("/api/batches", json=batch).status_code for _ in range(2)]
+    assert codes == [202, 429]
     single = client.post("/api/analyses", json={"narrative": "A long enough story"})
     assert single.status_code == 429 and int(single.headers["Retry-After"]) > 0
 
@@ -198,6 +198,14 @@ def test_daily_total_covers_all_accounts(
     assert sign_in(client).post("/api/analyses", json=body).status_code == 201
     other = sign_in(make_client(engine), "b@example.com")
     assert other.post("/api/analyses", json=body).status_code == 429
+
+
+def test_long_texts_count_for_more(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "daily_analyses_total", 3)
+    sign_in(client)
+    long = {"narrative": "x" * 1001}  # counts as two
+    assert client.post("/api/analyses", json=long).status_code == 201
+    assert client.post("/api/analyses", json=long).status_code == 429
 
 
 def test_deleting_a_user_deletes_their_text(client: TestClient, db: Session) -> None:
