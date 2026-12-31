@@ -94,7 +94,7 @@ function Facts({ items }: { items: [string, string][] }) {
 }
 
 // Results of the alternatives, measured once on the same test sets. Source: ml/reports.
-const BASELINE = { averagePrecision: 0.849, ade: 0.227, drug: 0.213 }
+const BASELINE = { averagePrecision: 0.849, ade: 0.485, drug: 0.81 }
 
 export function Component() {
   const query = useQuery({ queryKey: ['models'], queryFn: () => unwrap(api.GET('/api/models')) })
@@ -139,7 +139,7 @@ export function Component() {
                   <p className="text-muted mt-4 max-w-3xl leading-relaxed">
                     The advantage is smaller on reports written by patients and clinicians: 0.819
                     against 0.811. Reports from drug companies often contain set phrases that give
-                    the answer away.
+                    the answer away. The score reads about the first 2,000 characters of a text.
                   </p>
                 </Card>
               )}
@@ -147,14 +147,14 @@ export function Component() {
                 <Card
                   title="Finding reactions and drugs in text"
                   model={ner}
-                  about="Very good on published case reports, but not yet measured on hand-checked VAERS reports. It finds mentions of reactions and drugs in text. It was trained and tested on the public ADE Corpus of medical case reports. The score is F1, counting only exact matches."
+                  about="Very good on published case reports, but not yet measured on hand-checked VAERS reports. It finds mentions of reactions and drugs in text. It was trained and tested on the public ADE Corpus of medical case reports. The score is F1, counting only exact matches. The dictionary looks for phrases seen in the training text."
                 >
                   <Bars
                     rows={[
                       row(ner, 'Reactions, this model', 'ade_corpus_test.ADE.exact_f1'),
-                      { label: 'Reactions, version 1', value: BASELINE.ade },
+                      { label: 'Reactions, dictionary lookup', value: BASELINE.ade },
                       row(ner, 'Drugs, this model', 'ade_corpus_test.DRUG.exact_f1'),
-                      { label: 'Drugs, version 1', value: BASELINE.drug },
+                      { label: 'Drugs, dictionary lookup', value: BASELINE.drug },
                     ]}
                   />
                   <Facts
@@ -171,8 +171,9 @@ export function Component() {
                   />
                   <p className="text-muted mt-4 max-w-3xl leading-relaxed">
                     Case reports are more formal than VAERS text, so expect lower scores there. No
-                    hand-labelled VAERS test set exists yet. On coded terms quoted in the text,
-                    version 1 found slightly more: 79%.
+                    hand-labelled VAERS test set exists yet. As a rough check, it finds about 3 in 4
+                    of the coded symptoms that a report quotes word for word. The dictionary finds
+                    half.
                   </p>
                 </Card>
               )}

@@ -5,15 +5,14 @@ literature, so a second check uses VAERS: MedDRA terms that human coders assigne
 also appear word for word in the narrative should be found as ADE.
 """
 
-import argparse
 import re
-from pathlib import Path
+from collections import Counter
 
 import numpy as np
 import pandas as pd
 import torch
 from adeguard.db.session import get_engine
-from adeguard.ml.ner import LABELS, WINDOW, WORD, EntityExtractor
+from adeguard.ml.ner import LABELS, WINDOW, WORD, Entity, EntityExtractor
 from transformers import (
     AutoModelForTokenClassification,
     AutoTokenizer,
@@ -30,6 +29,30 @@ from adeguard_ml.common import (
     fine_tune,
     save_report,
 )
+
+
+class Dictionary:
+    """Baseline: mark every phrase that was annotated in the training sentences, longest first."""
+
+    def __init__(self, sentences: list[Sentence]) -> None:
+        seen: dict[str, Counter[str]] = {}
+        for sentence in sentences:
+            for label, start, end in sentence.spans:
+                seen.setdefault(sentence.text[start:end].lower(), Counter())[label] += 1
+        self._labels = {phrase: counts.most_common(1)[0][0] for phrase, counts in seen.items()}
+        phrases = sorted(self._labels, key=lambda p: (-len(p), p))
+        self._pattern = re.compile(
+            rf"(?<!\w)(?:{'|'.join(map(re.escape, phrases))})(?!\w)", re.IGNORECASE
+        )
+
+    def extract(self, text: str) -> list[Entity]:
+        return [
+            Entity(self._labels[m.group().lower()], m.start(), m.end(), m.group(), 1.0)
+            for m in self._pattern.finditer(text)
+        ]
+
+
+Extractor = EntityExtractor | Dictionary
 
 
 def bio_labels(sentence: Sentence) -> tuple[list[str], list[int]]:
@@ -77,7 +100,7 @@ def overlaps(a: Span, b: Span) -> bool:
 
 
 def count_matches(
-    extractor: EntityExtractor, sentences: list[Sentence], label: str
+    extractor: Extractor, sentences: list[Sentence], label: str
 ) -> dict[str, np.ndarray]:
     """Per sentence: gold, predicted, exact hits, and overlap hits seen from each side."""
     rows = []
@@ -108,7 +131,7 @@ def f1(precision: float, recall: float) -> float:
     return 2 * precision * recall / (precision + recall) if precision + recall else 0.0
 
 
-def evaluate(extractor: EntityExtractor, sentences: list[Sentence]) -> dict[str, object]:
+def evaluate(extractor: Extractor, sentences: list[Sentence]) -> dict[str, object]:
     # Resample whole articles, because sentences of one article are not independent.
     articles = pd.Series([s.article for s in sentences])
     rows_of = [np.asarray(rows) for rows in articles.groupby(articles).indices.values()]
@@ -148,7 +171,7 @@ def load_coded_narratives(limit: int = 1000) -> pd.DataFrame:
     )
 
 
-def coded_term_recall(extractor: EntityExtractor, reports: pd.DataFrame) -> dict[str, float]:
+def coded_term_recall(extractor: Extractor, reports: pd.DataFrame) -> dict[str, float]:
     mentioned = covered = ade_words = words = 0
     for text, terms in zip(reports["narrative"], reports["terms"], strict=True):
         ades = [e for e in extractor.extract(text) if e.label == "ADE"]
@@ -171,10 +194,6 @@ def coded_term_recall(extractor: EntityExtractor, reports: pd.DataFrame) -> dict
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--previous", type=Path, help="v1 model folder, scored on the same data")
-    args = parser.parse_args()
-
     parts = split(load())
     narratives = load_coded_narratives()
     report: dict[str, object] = {
@@ -185,17 +204,11 @@ def main() -> None:
         },
     }
 
-    if args.previous:
-        tokenizer = AutoTokenizer.from_pretrained(args.previous)
-        model = AutoModelForTokenClassification.from_pretrained(args.previous).cuda().eval()
-        labels = tuple(model.config.id2label[i] for i in range(model.config.num_labels))
-        extractor = torch_extractor(model, tokenizer, labels)
-        report["v1"] = {
-            "ade_corpus_test": evaluate(extractor, parts["test"]),
-            "vaers_coded_terms": coded_term_recall(extractor, narratives),
-        }
-        del model, extractor
-        torch.cuda.empty_cache()
+    dictionary = Dictionary(parts["train"])
+    report["dictionary"] = {
+        "ade_corpus_test": evaluate(dictionary, parts["test"]),
+        "vaers_coded_terms": coded_term_recall(dictionary, narratives),
+    }
 
     tokenizer = AutoTokenizer.from_pretrained(BIOBERT, revision=BIOBERT_REVISION)
     model = AutoModelForTokenClassification.from_pretrained(
@@ -222,7 +235,7 @@ def main() -> None:
         lr=3e-5,
     )
     extractor = torch_extractor(model, tokenizer)
-    report["v2"] = {
+    report["biobert"] = {
         "ade_corpus_test": evaluate(extractor, parts["test"]),
         "vaers_coded_terms": coded_term_recall(extractor, narratives),
     }

@@ -28,7 +28,7 @@ by default. These rules replace the official MedDRA hierarchy, which needs a lic
 
 ## Check against known reactions
 
-These are reactions I listed as recognised for each vaccine, chosen before looking at the results. All
+The list of recognised reactions was written before looking at the results. All
 matching vaccine types with at least 3 reports are shown.
 
 | Vaccine | Reaction | Reports | PRR | Age-adjusted ROR | Flagged |

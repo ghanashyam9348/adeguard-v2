@@ -7,6 +7,8 @@ import { Empty, ErrorNote, GuideLink, Loaded, Page, SeriousBadge } from '../comp
 import { count, percent, time } from '../format'
 
 const MAX = 10_000
+// About 512 tokens, where the seriousness model stops reading. The other models read it all.
+const SCORED = 2_000
 // Invented for this page; not taken from any report.
 const EXAMPLES = {
   'Chest pain': `A 24-year-old man received his second COVID-19 vaccine dose. Two days later he woke with sharp chest pain and shortness of breath. He went to the emergency room, where his troponin was high. He was admitted to hospital for three days and diagnosed with myocarditis. He was treated with ibuprofen and has since recovered.`,
@@ -86,6 +88,12 @@ export function Component() {
             </button>
           </div>
         </div>
+        {length > SCORED && (
+          <p className="text-muted mt-3 text-xs">
+            The seriousness score reads only about the first {count(SCORED)} characters, so put the
+            most important events first. Reactions, drugs and similar reports use the whole text.
+          </p>
+        )}
         {analyze.isPending && (
           <p role="status" className="text-muted mt-3 text-xs">
             This usually takes a second or two. Long texts, and the first check after a quiet

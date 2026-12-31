@@ -206,7 +206,7 @@ export function Component() {
             items={[
               [
                 'Probability of serious',
-                'How likely it is that VAERS would class such a text as serious. It judges the text only. It does not know the patient.',
+                'How likely it is that VAERS would class such a text as serious. It judges the text only, and only about the first 2,000 characters. It does not know the patient.',
               ],
               [
                 'Flagged',

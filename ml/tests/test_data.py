@@ -1,7 +1,7 @@
 from adeguard.ml.ner import LABELS
 
 from adeguard_ml.ade_corpus import Sentence, drop_overlaps, sentence_start, split
-from adeguard_ml.ner import bio_labels
+from adeguard_ml.ner import Dictionary, bio_labels
 from adeguard_ml.seriousness import OUTCOME_WORDS
 
 
@@ -22,6 +22,16 @@ def test_adjacent_entities_stay_separate() -> None:
     words, labels = bio_labels(sentence)
     assert words == ["aspirin", "rash"]
     assert [LABELS[i] for i in labels] == ["B-DRUG", "B-ADE"]
+
+
+def test_dictionary_prefers_longer_phrases_and_whole_words() -> None:
+    train = [
+        Sentence("1", "chest pain", (("ADE", 0, 10),)),
+        Sentence("1", "pain", (("ADE", 0, 4),)),
+        Sentence("1", "aspirin", (("DRUG", 0, 7),)),
+    ]
+    found = Dictionary(train).extract("Chest pain and painful arm after aspirin")
+    assert [(e.label, e.text) for e in found] == [("ADE", "Chest pain"), ("DRUG", "aspirin")]
 
 
 def test_no_article_spans_two_splits() -> None:

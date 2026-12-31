@@ -52,18 +52,17 @@ articles, 461 sentences.
 
 | F1, exact boundaries | Adverse effect | Drug |
 |---|---|---|
-| Version 1 of this project | 0.227 | 0.213 |
+| Dictionary of phrases from the training set | 0.485 (0.432-0.535) | 0.810 (0.760-0.852) |
 | BioBERT | 0.853 (0.823-0.884) | 0.916 (0.878-0.950) |
 | **8-bit, as served** | **0.848 (0.817-0.879)** | **0.912 (0.870-0.949)** |
 
-Version 1 learned from automatic labels on VAERS text and follows other boundary conventions, so
-exact matching is hard on it. Counting any overlap as a match, it scores 0.610 and 0.556; the new
-model scores 0.945 and 0.951 before compression.
+Counting any overlap as a match, the dictionary scores 0.728 and 0.853, and the served model 0.942 and
+0.951. Drug names repeat across articles, so a dictionary does well on them. Descriptions of effects vary,
+and that is where the model earns its place.
 
 **On VAERS itself** there are no human-annotated spans. As a proxy: when a coder-assigned MedDRA term
 appears word for word in the narrative, the served model finds it 75.6% of the time (1,192 terms in 1,000
-reports). Version 1, trained on VAERS text, finds 79.3%. The new model is therefore not better on this
-measure, and its precision on VAERS is unknown.
+reports). The dictionary finds 50.8%. This says nothing about false alarms: precision on VAERS is unknown.
 
 ## Similar reports and clusters
 
@@ -81,7 +80,7 @@ indexed lookup.
 
 There are 109 clusters. 29% of reports fit none and are left unassigned. Reports in the same cluster
 overlap in symptoms 8.5 times as much as random pairs (0.249 vs 0.029), and assignments barely change with
-the random seed (adjusted Rand index 0.97 over reports clustered in both runs). Version 1 left 72% unassigned.
+the random seed (adjusted Rand index 0.97 over reports clustered in both runs).
 
 ## Limitations
 
@@ -89,6 +88,10 @@ the random seed (adjusted Rand index 0.97 over reports clustered in both runs). 
   slightly sore", scores 0.096 and is not flagged (threshold 0.116). The mild last sentence lowers the
   score by 0.25, and "pericarditis" is not extracted as an adverse effect. At this threshold about one
   serious report in six is missed, so the score can order a queue but must not close cases.
+- **The score reads only the first 512 tokens,** about 2,000 characters. 8.5% of reports are longer. On the
+  205 long ones in the test set the model still finds 93% of the serious ones, but it would miss an outcome
+  mentioned only near the end. Entity extraction and similarity search read the whole text.
+- **Negation is not handled.** A symptom the text rules out, as in "denies chest pain", may still be listed.
 - One year of data. Late-2025 reports are missing, and the serious share rises in July-August.
 - "Serious" means a recorded outcome. Reports with an unticked box are counted as not serious.
 - The ADE Corpus is medical literature about drugs, not vaccine reports, and it annotates only
@@ -100,7 +103,7 @@ the random seed (adjusted Rand index 0.97 over reports clustered in both runs). 
 ```sh
 cd ml && uv sync
 uv run python -m adeguard_ml.seriousness        # needs an NVIDIA GPU; 4 GB is enough
-uv run python -m adeguard_ml.ner                # --previous <folder> also scores the v1 model
+uv run python -m adeguard_ml.ner
 uv run python -m adeguard_ml.export_seriousness
 uv run python -m adeguard_ml.export_ner
 uv run python -m adeguard_ml.similarity

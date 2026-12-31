@@ -1,26 +1,64 @@
 # ADEGuard
 
-Vaccine safety signal detection and adverse event analysis on
-[VAERS](https://vaers.hhs.gov/data.html) data.
+**Explore vaccine side-effect reports, find unusual patterns, and check how serious a new report looks.**
+
+[Open the live site](https://adeguard-v2-muqi.vercel.app) ·
+[Architecture](docs/ARCHITECTURE.md) ·
+[Model card](docs/MODEL_CARD.md) ·
+[Safety signals](docs/SIGNALS.md) ·
+[Deploying](docs/DEPLOY.md)
+
+![ADEGuard home page](docs/images/home.png)
+
+VAERS, the US vaccine safety reporting system, receives thousands of free-text reports. Reading them all to
+find the serious or unusual ones is slow. ADEGuard makes 19,980 reports from 2025 searchable and helps a
+reviewer decide what to read first.
 
 > VAERS reports are unverified and do not show that a vaccine caused an event.
 > This is a portfolio project, not a medical device.
 
-## Status
+## What it does
 
-| Phase | State |
+| | |
 |---|---|
-| 1. Foundation: tooling, Docker, CI | Done |
-| 2. Database and VAERS loader | Done |
-| 3. ML: seriousness, NER, explanations, similar reports | Done, see the [model card](docs/MODEL_CARD.md) |
-| 4. Safety signals (PRR / ROR) | Done, see [signals](docs/SIGNALS.md) |
-| 5. API: auth, search, export, batch jobs | Done |
-| 6. React + TypeScript frontend | Done |
-| 7. Cloud deployment | Ready, see [deploying](docs/DEPLOY.md) |
+| **Search reports** | Filter by words, vaccine, symptom, age and outcome, and export to CSV |
+| **Safety signals** | Shows symptoms reported unusually often with one vaccine, adjusted for age |
+| **Report groups** | Puts similar reports together and sorts the groups into clinical areas |
+| **Check a report** | Estimates seriousness, shows which passages raised the score, marks reactions and drugs, and finds similar cases |
+| **Check many reports** | Up to 100 at once, most likely serious first |
+
+![Safety signals page](docs/images/signals.png)
+
+## Results
+
+Measured on data the models had not seen, with the 8-bit files the site runs:
+
+| Task | ADEGuard | Simple baseline |
+|---|---|---|
+| Spot serious reports (average precision, later months) | **0.887** | 0.849, TF-IDF |
+| Find reactions in text (exact F1, ADE Corpus) | **0.848** | 0.485, dictionary |
+| Find drugs in text (exact F1, ADE Corpus) | **0.912** | 0.810, dictionary |
+| Find similar reports (symptom overlap) | 0.315 | **0.325**, TF-IDF |
+
+The seriousness model finds 84% of serious reports, and 75% of its flags are right. Its advantage over TF-IDF is
+mostly on text written by manufacturers. The [model card](docs/MODEL_CARD.md) has the intervals, the splits and
+the known weak spots.
+
+## Built with
+
+| | |
+|---|---|
+| Website | React 19, TypeScript, Vite, TanStack Query, Tailwind |
+| API | Python 3.12, FastAPI, SQLAlchemy, Alembic |
+| Data | Postgres with pgvector and full-text search |
+| Models | BioBERT (fine-tuned), MiniLM embeddings, UMAP, HDBSCAN, ONNX Runtime on CPU |
+| Quality | pytest, Vitest, Playwright with accessibility checks, mypy strict, Ruff, GitHub Actions |
+| Hosting | Vercel and Neon, both on free plans |
 
 ## Run it
 
-Needs Docker, [uv](https://docs.astral.sh/uv/) and the three 2025 VAERS CSV files.
+Needs Docker, [uv](https://docs.astral.sh/uv/), Node 24 and the three 2025
+[VAERS CSV files](https://vaers.hhs.gov/data.html).
 
 ```sh
 cp .env.example .env
@@ -34,77 +72,22 @@ uv run adeguard-create-admin you@example.com
 docker compose up -d --build api          # http://localhost:8000/docs
 ```
 
-The API needs the trained models in `artifacts/`; the [model card](docs/MODEL_CARD.md) lists the
-commands that build and register them. The API refuses to start without them.
+The API needs the trained models in `artifacts/` and refuses to start without them. The
+[model card](docs/MODEL_CARD.md#reproduce) lists the commands that build and register them.
 
-Checks: `uv run ruff check .`, `uv run mypy`, `uv run pytest`. Tests recreate their own
-`adeguard_test` database.
+Then the website, in `web/`:
 
-Training lives in `ml/`, a separate project, so its GPU libraries never reach the API image. The API
-runs 8-bit ONNX models on CPU. Trained models are written to `artifacts/`, which is not in git.
-
-Then the web app, in `web/`:
-
-```bash
+```sh
 npm ci
 npm run dev                               # http://localhost:5173
-npm test && npm run e2e                   # e2e needs the database running, not the models
 npm run api                               # after changing the API: regenerate its TypeScript types
 ```
 
-## Data model
+## Test it
 
-```mermaid
-erDiagram
-    reports ||--o{ report_vaccines : lists
-    vaccines ||--o{ report_vaccines : ""
-    reports ||--o{ report_symptoms : "coded with"
-    symptoms ||--o{ report_symptoms : ""
-    reports ||--o| report_embeddings : ""
-    clusters |o--o{ report_embeddings : groups
-    symptoms ||--o{ signals : ""
-    users ||--o{ batches : queues
-    batches ||--o{ batch_items : ""
-    batch_items |o--o| analyses : ""
-    users ||--o{ refresh_tokens : ""
-    users ||--o{ analyses : submits
-    model_versions ||--o{ analyses : produced
-    users |o--o{ audit_logs : ""
+```sh
+cd backend && uv run ruff check . && uv run mypy && uv run pytest
+cd web && npm run lint && npm test && npm run e2e
 ```
 
-The 2025 files (received through 29 August) give 19,980 reports, 26,839 vaccine doses and
-65,251 report-symptom pairs. 2,053 reports (10.3%) have a serious outcome.
-
-## Design decisions
-
-- **Normalized, not joined.** Joining the raw files gives 38,287 rows for 19,980 reports. The first
-  version of this project sampled from that join, so about 28% of its NER test texts also
-  appeared in the training or validation data.
-- **Only the latest revision counts.** VAERS reissues a report when follow-up arrives. Vaccines and
-  symptoms are taken from the same revision as the report. An older file never overwrites a newer one.
-- **Seriousness comes from recorded outcomes,** as a generated column, not from words in the
-  narrative. Predicting keyword-derived labels from the same text is circular.
-- **"None" is an answer.** 2,777 reports state "none" or "N/A" for allergies. Pandas drops those as
-  missing by default.
-- **Repeatable loads.** Staging with `COPY` and merging in one transaction means a failed load
-  changes nothing. Each run records file checksums.
-- **Migrations are a separate step,** not run at container start, so replicas cannot race on them.
-- **Exports are re-scored.** The first ONNX export of the seriousness model fell from 0.965 to 0.509
-  ROC-AUC without any error, because the exporter merged two identical example inputs. Each export is now
-  compared with the original model, and the final 8-bit file is evaluated on the test set.
-- **Postgres is also the queue and the rate limiter.** Requests claim rows with `FOR UPDATE SKIP LOCKED`; a
-  crashed server's row is released automatically. The open page drives its batch, so no worker process is needed. Limits hold across API instances. No Redis to run.
-- **Sessions.** 15-minute access tokens, plus single-use refresh tokens in an HttpOnly, SameSite=Strict cookie,
-  stored hashed. Replaying a used token revokes the whole session. Accounts are checked on every request, so
-  disabling one takes effect at once.
-- **Every analysis names its model** by a hash of the file that produced it.
-- **Search terms and narratives stay out of the logs,** and ONNX Runtime's telemetry is switched off.
-  Deleting a user deletes the text they submitted.
-- **Frontend types come from the API.** They are generated from its OpenAPI description, and CI fails if the two
-  drift apart.
-- **The access token is kept in memory only.** Filters live in the URL, so any view can be shared.
-- **Browser tests use the real API and database,** with invented reports and stand-in models. They include
-  automated accessibility checks of the pages in light and dark.
-- **Clusters are shown as named groups, not just a scatter plot.** Keyword rules sort them into clinical areas.
-  A group with error codes but 10% or more serious reports is set aside for review, so that paperwork terms
-  cannot hide harm.
+The tests need the database running, but not the models. They recreate their own `adeguard_test` database.

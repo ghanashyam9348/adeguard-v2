@@ -14,39 +14,39 @@
       "sentences": 461
     }
   },
-  "v1": {
+  "dictionary": {
     "ade_corpus_test": {
       "ADE": {
         "exact_f1": {
-          "value": 0.22743055555555555,
-          "ci_low": 0.18684379634206624,
-          "ci_high": 0.2683483384853168
+          "value": 0.4845605700712589,
+          "ci_low": 0.4317006976213251,
+          "ci_high": 0.5353633099920284
         },
-        "exact_precision": 0.26411290322580644,
-        "exact_recall": 0.19969512195121952,
-        "overlap_f1": 0.6096137271801301,
+        "exact_precision": 0.5041186161449753,
+        "exact_recall": 0.46646341463414637,
+        "overlap_f1": 0.7279320939866567,
         "gold_entities": 656
       },
       "DRUG": {
         "exact_f1": {
-          "value": 0.21329822251481237,
-          "ci_low": 0.1847826029323498,
-          "ci_high": 0.240827559764842
+          "value": 0.8100289296046287,
+          "ci_low": 0.7599890710382514,
+          "ci_high": 0.8519536984754376
         },
-        "exact_precision": 0.1653061224489796,
-        "exact_recall": 0.300556586270872,
-        "overlap_f1": 0.555537314902978,
+        "exact_precision": 0.8433734939759037,
+        "exact_recall": 0.7792207792207793,
+        "overlap_f1": 0.8534603750228833,
         "gold_entities": 539
       }
     },
     "vaers_coded_terms": {
       "reports": 1000,
       "coded_terms_quoted_in_text": 1192,
-      "recall": 0.7927852348993288,
-      "share_of_words_marked_ade": 0.043427534353124186
+      "recall": 0.5083892617449665,
+      "share_of_words_marked_ade": 0.01963961628208452
     }
   },
-  "v2": {
+  "biobert": {
     "ade_corpus_test": {
       "ADE": {
         "exact_f1": {
