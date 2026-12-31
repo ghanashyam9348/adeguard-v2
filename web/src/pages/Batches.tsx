@@ -16,8 +16,6 @@ export function Component() {
   const query = useQuery({
     queryKey: ['batches'],
     queryFn: () => unwrap(api.GET('/api/batches')),
-    refetchInterval: ({ state }) =>
-      state.data?.some((b) => b.done + b.failed < b.total) ? 2000 : false,
   })
   const create = useMutation({
     mutationFn: (narratives: string[]) =>
@@ -42,7 +40,7 @@ export function Component() {
   return (
     <Page
       title="Check many reports"
-      intro="Check up to 100 reports at once and get them back in order, most likely serious first. The work runs in the background, so you can leave this page."
+      intro="Check up to 100 reports at once and get them back in order, most likely serious first. Keep the page open while it works. If you leave, it continues when you come back."
     >
       <form
         className="card"

@@ -40,8 +40,12 @@ class SeriousnessClassifier:
         self._predict = predict
         self._temperature = temperature
 
-    def score(self, texts: Sequence[str], batch_size: int = 8) -> np.ndarray:
-        """Probability of a serious outcome for each text."""
+    def score(self, texts: Sequence[str], batch_size: int = 1) -> np.ndarray:
+        """Probability of a serious outcome for each text.
+
+        On a CPU, larger batches are no faster and need much more memory. They also shift 8-bit
+        scores slightly, because the rounding range is shared by the batch.
+        """
         tokens = [e.ids for e in self._tokenizer.encode_batch(list(texts))]
         order = sorted(range(len(tokens)), key=lambda i: len(tokens[i]))
         out = np.empty(len(tokens))

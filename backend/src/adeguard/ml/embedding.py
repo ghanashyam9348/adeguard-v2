@@ -4,10 +4,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 from tokenizers import Tokenizer
 
 from adeguard.ml import EMBEDDING_DIMENSIONS as DIMENSIONS
+from adeguard.ml.onnx import load_model
 
 MAX_TOKENS = 256  # the length all-MiniLM-L6-v2 was trained for
 
@@ -15,13 +15,11 @@ MAX_TOKENS = 256  # the length all-MiniLM-L6-v2 was trained for
 class Embedder:
     """Embeds texts as unit vectors. A long text is the average of its consecutive chunks."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, threads: int = 0) -> None:
         self._tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
         self._tokenizer.enable_truncation(MAX_TOKENS)
         self._tokenizer.no_padding()
-        self._session = ort.InferenceSession(
-            folder / "model.onnx", providers=["CPUExecutionProvider"]
-        )
+        self._session = load_model(folder / "model.onnx", threads)
 
     def _chunks(self, chunks: list[tuple[list[int], int]], batch_size: int) -> np.ndarray:
         """Mean-pooled vectors for token lists, computed in batches of similar length."""

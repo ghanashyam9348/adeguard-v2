@@ -1,5 +1,7 @@
 import csv
 import io
+import threading
+import uuid
 
 import pytest
 from api_support import FakeAnalyzer, make_client, seed, sign_in, unit
@@ -7,7 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from adeguard import jobs
+from adeguard import analysis, jobs
+from adeguard.config import get_settings
 from adeguard.db.models import Analysis, Cluster, ReportEmbedding, User
 from adeguard.signals import refresh
 
@@ -115,12 +118,12 @@ def test_analysis_is_saved_and_private(client: TestClient, engine: Engine) -> No
     owner, other = sign_in(client), sign_in(make_client(engine), "b@example.com")
     created = owner.post("/api/analyses", json=body)
     assert created.status_code == 201, created.text
-    analysis = created.json()
-    assert analysis["result"]["flagged"]
-    assert analysis["result"]["similar"][0]["vaers_id"] == 1
+    saved = created.json()
+    assert saved["result"]["flagged"]
+    assert saved["result"]["similar"][0]["vaers_id"] == 1
 
-    path = f"/api/analyses/{analysis['id']}"
-    assert owner.get(path).json() == analysis
+    path = f"/api/analyses/{saved['id']}"
+    assert owner.get(path).json() == saved
     assert other.get(path).status_code == other.delete(path).status_code == 404
     assert other.get("/api/analyses").json() == []
     assert owner.delete(path).status_code == 204
@@ -136,40 +139,65 @@ def test_daily_quota_covers_batches(client: TestClient) -> None:
     assert single.status_code == 429 and int(single.headers["Retry-After"]) > 0
 
 
-def test_worker_isolates_failures(client: TestClient, engine: Engine) -> None:
+def test_batch_isolates_failures_and_is_private(client: TestClient, engine: Engine) -> None:
     sign_in(client)
     texts = ["Went to hospital", "This will explode", "Sore arm for a day"]
     batch_id = client.post("/api/batches", json={"narratives": texts}).json()["id"]
-    with Session(engine) as session:
-        while jobs.process_next(session, FakeAnalyzer()):
-            pass
-        assert session.scalar(select(Analysis.id).limit(1))
-    batch = client.get(f"/api/batches/{batch_id}").json()
+    path = f"/api/batches/{batch_id}"
+    assert client.get(path).json()["done"] == 0
+    assert client.post(f"{path}/work").status_code == 204
+    batch = client.get(path).json()
     assert [i["status"] for i in batch["items"]] == ["done", "failed", "done"]
     assert [i["flagged"] for i in batch["items"]] == [True, None, False]
     assert client.get("/api/batches").json()[0]["failed"] == 1
 
+    other = sign_in(make_client(engine), "b@example.com")
+    assert other.get(path).status_code == other.post(f"{path}/work").status_code == 404
 
-def test_workers_share_the_queue_and_survive_a_crash(client: TestClient, engine: Engine) -> None:
+
+def test_requests_share_a_batch_and_survive_a_crash(
+    client: TestClient, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
     sign_in(client)
-    client.post("/api/batches", json={"narratives": ["First story here", "Second story here"]})
+    body = {"narratives": ["First story here", "Second story here"]}
+    batch_id = uuid.UUID(client.post("/api/batches", json=body).json()["id"])
+    with Session(engine) as session:
+        user_id = session.scalars(select(User.id)).one()
+
+    def step(session: Session, analyzer: FakeAnalyzer) -> bool:
+        return jobs.process_next(session, analyzer, batch_id, user_id)
 
     class Crash(BaseException):
-        """Not an Exception, like a killed process: the worker cannot record a failure."""
+        """Not an Exception, like a killed process: no failure can be recorded."""
 
     class CrashingAnalyzer(FakeAnalyzer):
         def analyze(self, narrative: str):
-            # While this row is claimed, another worker takes the next one instead of waiting.
-            with Session(engine) as second:
-                assert jobs.process_next(second, FakeAnalyzer())
-                assert not jobs.process_next(second, FakeAnalyzer())
+            # While this row is claimed, another server takes the next one instead of waiting.
+            # A server has its own lock; both run in this process here, so swap in a new one.
+            with (
+                monkeypatch.context() as patch,
+                Session(engine) as second,
+            ):
+                patch.setattr(analysis, "_one_at_a_time", threading.Lock())
+                assert step(second, FakeAnalyzer())
+                assert not step(second, FakeAnalyzer())
             raise Crash
 
     with pytest.raises(Crash), Session(engine) as first:
-        jobs.process_next(first, CrashingAnalyzer())
+        step(first, CrashingAnalyzer())
     with Session(engine) as third:
-        assert jobs.process_next(third, FakeAnalyzer())
+        assert step(third, FakeAnalyzer())
     assert client.get("/api/batches").json()[0]["done"] == 2
+
+
+def test_daily_total_covers_all_accounts(
+    client: TestClient, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "daily_analyses_total", 1)
+    body = {"narrative": "A long enough story"}
+    assert sign_in(client).post("/api/analyses", json=body).status_code == 201
+    other = sign_in(make_client(engine), "b@example.com")
+    assert other.post("/api/analyses", json=body).status_code == 429
 
 
 def test_deleting_a_user_deletes_their_text(client: TestClient, db: Session) -> None:

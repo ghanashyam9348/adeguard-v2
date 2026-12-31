@@ -1,0 +1,9 @@
+{
+  "seriousness/model.onnx": "907a4a0afca6b1f4dbed1780242ac46631ab32588e99cb2d41dc98c020681ccf",
+  "seriousness/tokenizer.json": "a89dc32e0fbb37efb73fc600a7b0ca3e565f69893a07e9fc72eab529cb10ff5e",
+  "seriousness/config.json": "dd838842563e928aac76410992c5f5c6844f817998e2416ffb342825f6f82113",
+  "ner/model.onnx": "f28c5281ad1c01ac1b3c56f59838db251ca959a251f14d5d0ad95c2ebc6f0377",
+  "ner/tokenizer.json": "782f31ef8f3c622eac3d7313e5e516eb6fdc830d1a08032f8819cf54f6aad1a2",
+  "embedding/model.onnx": "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452",
+  "embedding/tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+}

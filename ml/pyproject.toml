@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Training and evaluation for ADEGuard models. Not installed in the API image."
 requires-python = ">=3.11"
 dependencies = [
-    "adeguard",
+    "adeguard[data]",
     "accelerate>=1.16",
     "onnx>=1.20",
     "onnxruntime>=1.26",

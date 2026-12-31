@@ -17,3 +17,4 @@ dist/
 *.pth
 # Trained models: rebuilt by ml/, published outside git
 /artifacts/
+.vercel/

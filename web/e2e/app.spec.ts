@@ -110,7 +110,7 @@ test('analyzing text, then deleting it', async ({ page }) => {
   await expect(page.getByText('Reports you check will appear here')).toBeVisible()
 })
 
-test('a batch runs in the background', async ({ page }) => {
+test('a batch is processed while its page is open', async ({ page }) => {
   await register(page)
   await page.goto('/batches')
   await page

@@ -1,3 +1,4 @@
+import threading
 import uuid
 from datetime import timedelta
 from functools import lru_cache
@@ -12,14 +13,26 @@ from adeguard.config import get_settings
 from adeguard.db.models import AuditLog, User
 from adeguard.db.session import get_session
 from adeguard.ml.analyzer import Analyzer
+from adeguard.ml.remote import download
 from adeguard.security import read_access_token
 
 Db = Annotated[Session, Depends(get_session)]
 
 
+_loading = threading.Lock()
+
+
 @lru_cache
+def _load_analyzer() -> Analyzer:
+    settings = get_settings()
+    if settings.models_url:
+        download(settings.models_url, settings.artifacts_dir)
+    return Analyzer(settings.artifacts_dir, settings.model_threads)
+
+
 def get_analyzer() -> Analyzer:
-    return Analyzer(get_settings().artifacts_dir)
+    with _loading:  # requests that arrive together must not each load the models
+        return _load_analyzer()
 
 
 Models = Annotated[Analyzer, Depends(get_analyzer)]

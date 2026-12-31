@@ -1,18 +1,31 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
 import { api, unwrap } from '../api/client'
-import { Loaded, Page, SeriousBadge } from '../components/ui'
+import { ErrorNote, Loaded, Page, SeriousBadge } from '../components/ui'
 import { percent, time } from '../format'
 
 export function Component() {
   const { id = '' } = useParams()
+  const client = useQueryClient()
   const query = useQuery({
     queryKey: ['batch', id],
     queryFn: () =>
       unwrap(api.GET('/api/batches/{batch_id}', { params: { path: { batch_id: id } } })),
-    refetchInterval: ({ state }) =>
-      state.data && state.data.done + state.data.failed < state.data.total ? 1000 : false,
+  })
+  // The server has no process of its own for this: it works for a few seconds each time we ask.
+  const unfinished = query.data && query.data.done + query.data.failed < query.data.total
+  const work = useQuery({
+    queryKey: ['batch-work', id],
+    enabled: unfinished === true,
+    gcTime: 0,
+    queryFn: async () => {
+      await unwrap(api.POST('/api/batches/{batch_id}/work', { params: { path: { batch_id: id } } }))
+      await client.invalidateQueries({ queryKey: ['batch', id] })
+      return true
+    },
+    refetchInterval: ({ state }) => (state.error ? false : 500),
+    refetchIntervalInBackground: true,
   })
   return (
     <Page
@@ -42,6 +55,19 @@ export function Component() {
                   {finished} of {batch.total} processed
                   {batch.failed > 0 && `, ${batch.failed} failed`}
                 </p>
+                {finished < batch.total && !work.error && (
+                  <p className="text-muted mb-2 text-xs">
+                    Keep this page open. If you leave, the rest is processed when you come back.
+                  </p>
+                )}
+                {work.error && (
+                  <div className="mb-3 space-y-2">
+                    <ErrorNote error={work.error} />
+                    <button className="button" onClick={() => void work.refetch()}>
+                      Continue
+                    </button>
+                  </div>
+                )}
                 <div className="bg-track h-2 overflow-hidden rounded-full" aria-hidden>
                   <div
                     className="bg-series-1 h-full rounded-full transition-[width]"

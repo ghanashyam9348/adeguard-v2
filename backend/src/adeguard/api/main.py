@@ -13,6 +13,7 @@ from sqlalchemy.exc import DataError, OperationalError
 
 from adeguard.api.deps import Db, get_analyzer
 from adeguard.api.routers import admin, analyses, auth, insights, reports
+from adeguard.config import get_settings
 
 log = logging.getLogger("adeguard.request")
 
@@ -20,7 +21,8 @@ log = logging.getLogger("adeguard.request")
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    get_analyzer()  # load models before taking traffic, and refuse to start without them
+    if not get_settings().models_url:
+        get_analyzer()  # load models before taking traffic, and refuse to start without them
     yield
 
 

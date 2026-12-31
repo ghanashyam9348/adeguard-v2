@@ -86,9 +86,10 @@ export function Component() {
             </button>
           </div>
         </div>
-        {analyze.isPending && length > 3000 && (
+        {analyze.isPending && (
           <p role="status" className="text-muted mt-3 text-xs">
-            Long texts can take several seconds.
+            This usually takes a second or two. Long texts, and the first check after a quiet
+            period, can take up to a minute.
           </p>
         )}
         {analyze.error && (

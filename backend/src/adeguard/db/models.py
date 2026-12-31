@@ -336,7 +336,7 @@ class Batch(Base):
 
 
 class BatchItem(Base):
-    """A queued narrative. Workers claim rows with FOR UPDATE SKIP LOCKED."""
+    """A queued narrative. Requests claim rows with FOR UPDATE SKIP LOCKED."""
 
     __tablename__ = "batch_items"
     __table_args__ = (

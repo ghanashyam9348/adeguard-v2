@@ -4,17 +4,14 @@ Only the models are replaced, so the tests are fast, repeatable and need no trai
 """
 
 import os
-import threading
-import time
 
 import uvicorn
-from api_support import PASSWORD, FakeAnalyzer, make_client, seed
+from api_support import PASSWORD, make_client, seed
 from conftest import recreate_database
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from adeguard import jobs
 from adeguard.api.main import app
 from adeguard.db.models import Cluster, ReportEmbedding, User
 from adeguard.security import hash_password
@@ -40,15 +37,6 @@ with Session(engine) as db:
     db.commit()
 
 
-def work() -> None:
-    while True:
-        with Session(engine) as session:
-            busy = jobs.process_next(session, FakeAnalyzer())
-        if not busy:
-            time.sleep(0.2)
-
-
 make_client(engine)  # installs the test database and the stand-in models
-threading.Thread(target=work, daemon=True).start()
 # Without lifespan, the API does not load the real models at startup.
 uvicorn.run(app, host="127.0.0.1", port=8001, lifespan="off", log_level="warning")

@@ -1,3 +1,4 @@
+import threading
 import uuid
 from dataclasses import asdict
 
@@ -8,6 +9,10 @@ from adeguard.api.schemas import AnalysisResult
 from adeguard.db.models import Analysis, ModelVersion
 from adeguard.ml.analyzer import Analyzer
 from adeguard.similar import nearest_reports
+
+# One at a time per process. The models use every core they get, and two long texts at once could
+# exceed the memory of a small host.
+_one_at_a_time = threading.Lock()
 
 
 def model_id(session: Session, analyzer: Analyzer, task: str) -> int:
@@ -26,8 +31,10 @@ def run_analysis(
     session: Session, analyzer: Analyzer, user_id: uuid.UUID, narrative: str
 ) -> Analysis:
     """Analyze a narrative and add the result to the session. The caller commits."""
-    outcome = analyzer.analyze(narrative)
-    similar = nearest_reports(session, analyzer.embed(narrative), k=5)
+    with _one_at_a_time:
+        outcome = analyzer.analyze(narrative)
+        vector = analyzer.embed(narrative)
+    similar = nearest_reports(session, vector, k=5)
     result = AnalysisResult.model_validate({**asdict(outcome), "similar": similar})
     analysis = Analysis(
         user_id=user_id,

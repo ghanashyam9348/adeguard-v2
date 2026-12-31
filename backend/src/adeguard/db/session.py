@@ -9,7 +9,14 @@ from adeguard.config import get_settings
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    return create_engine(
+        get_settings().database_url,
+        pool_pre_ping=True,
+        # Cloud databases sleep when idle and sit behind a pooler that moves a client between
+        # connections, so statements prepared on one may be missing on the next.
+        pool_recycle=240,
+        connect_args={"prepare_threshold": None},
+    )
 
 
 def get_session() -> Iterator[Session]:

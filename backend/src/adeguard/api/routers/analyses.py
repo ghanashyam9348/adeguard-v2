@@ -1,3 +1,4 @@
+import time
 import uuid
 from datetime import timedelta
 from typing import Annotated
@@ -7,6 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
+from adeguard import jobs
 from adeguard.analysis import run_analysis
 from adeguard.api.deps import CurrentUser, Db, Models, limit
 from adeguard.api.schemas import (
@@ -16,12 +18,14 @@ from adeguard.api.schemas import (
     BatchItemOut,
     BatchOut,
 )
+from adeguard.config import get_settings
 from adeguard.db.models import Analysis, Batch, BatchItem
 
 router = APIRouter(tags=["analyses"])
 
 DAILY_ANALYSES = 200
 MAX_BATCH = 100
+STEP_SECONDS = 3
 
 # PostgreSQL text cannot store NUL characters.
 Narrative = Annotated[
@@ -42,6 +46,8 @@ class BatchRequest(BaseModel):
 
 def spend(session: Db, user: CurrentUser, cost: int) -> None:
     limit(session, f"analyses:{user.id}", DAILY_ANALYSES, timedelta(days=1), cost)
+    if total := get_settings().daily_analyses_total:
+        limit(session, "analyses:all", total, timedelta(days=1), cost)
 
 
 @router.post("/analyses", status_code=201)
@@ -99,7 +105,7 @@ def delete_analysis(analysis_id: uuid.UUID, session: Db, user: CurrentUser) -> N
 
 @router.post("/batches", status_code=202)
 def create_batch(body: BatchRequest, session: Db, user: CurrentUser) -> BatchOut:
-    """Queue narratives for the background worker and return at once."""
+    """Store narratives and return at once. POST /batches/{id}/work then processes them."""
     spend(session, user, len(body.narratives))
     batch = Batch(user_id=user.id)
     batch.items = [BatchItem(position=i, narrative=n) for i, n in enumerate(body.narratives, 1)]
@@ -160,3 +166,17 @@ def get_batch(batch_id: uuid.UUID, session: Db, user: CurrentUser) -> BatchDetai
             for i in batch.items
         ],
     )
+
+
+@router.post("/batches/{batch_id}/work", status_code=204)
+def work_on_batch(batch_id: uuid.UUID, session: Db, user: CurrentUser, analyzer: Models) -> None:
+    """Process narratives for a few seconds. Call again until none are pending.
+
+    This needs no process that runs all the time, which free hosts do not offer.
+    """
+    batch = session.get(Batch, batch_id)
+    if batch is None or batch.user_id != user.id:
+        raise HTTPException(404, "Batch not found")
+    stop = time.monotonic() + STEP_SECONDS
+    while jobs.process_next(session, analyzer, batch_id, user.id) and time.monotonic() < stop:
+        pass

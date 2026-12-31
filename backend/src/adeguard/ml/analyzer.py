@@ -31,7 +31,7 @@ class Result:
 class Analyzer:
     """Raises on construction if any model file is missing. There is no fallback model."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, threads: int = 0) -> None:
         def tokenizer(name: str) -> Tokenizer:
             return Tokenizer.from_file(str(folder / name / "tokenizer.json"))
 
@@ -44,13 +44,13 @@ class Analyzer:
         self._threshold = float(config["threshold"])
         self._seriousness = SeriousnessClassifier(
             tokenizer("seriousness"),
-            load_classifier(folder / "seriousness" / "model.onnx"),
+            load_classifier(folder / "seriousness" / "model.onnx", threads),
             float(config["temperature"]),
         )
         self._ner = EntityExtractor(
-            tokenizer("ner"), load_classifier(folder / "ner" / "model.onnx")
+            tokenizer("ner"), load_classifier(folder / "ner" / "model.onnx", threads)
         )
-        self._embedder = Embedder(folder / "embedding")
+        self._embedder = Embedder(folder / "embedding", threads)
 
     def analyze(self, narrative: str) -> Result:
         probability = float(self._seriousness.score([narrative])[0])

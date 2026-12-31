@@ -16,7 +16,7 @@ Vaccine safety signal detection and adverse event analysis on
 | 4. Safety signals (PRR / ROR) | Done, see [signals](docs/SIGNALS.md) |
 | 5. API: auth, search, export, batch jobs | Done |
 | 6. React + TypeScript frontend | Done |
-| 7. Cloud deployment | Planned |
+| 7. Cloud deployment | Ready, see [deploying](docs/DEPLOY.md) |
 
 ## Run it
 
@@ -31,10 +31,10 @@ uv run alembic upgrade head
 uv run adeguard-load <folder with the 2025VAERS*.csv files>
 uv run adeguard-signals                   # after every load
 uv run adeguard-create-admin you@example.com
-docker compose up -d --build api worker   # http://localhost:8000/docs
+docker compose up -d --build api          # http://localhost:8000/docs
 ```
 
-The API and worker need the trained models in `artifacts/`; the [model card](docs/MODEL_CARD.md) lists the
+The API needs the trained models in `artifacts/`; the [model card](docs/MODEL_CARD.md) lists the
 commands that build and register them. The API refuses to start without them.
 
 Checks: `uv run ruff check .`, `uv run mypy`, `uv run pytest`. Tests recreate their own
@@ -92,8 +92,8 @@ The 2025 files (received through 29 August) give 19,980 reports, 26,839 vaccine 
 - **Exports are re-scored.** The first ONNX export of the seriousness model fell from 0.965 to 0.509
   ROC-AUC without any error, because the exporter merged two identical example inputs. Each export is now
   compared with the original model, and the final 8-bit file is evaluated on the test set.
-- **Postgres is also the queue and the rate limiter.** Workers claim rows with `FOR UPDATE SKIP LOCKED`; a
-  crashed worker's row is released automatically. Limits hold across API instances. No Redis to run.
+- **Postgres is also the queue and the rate limiter.** Requests claim rows with `FOR UPDATE SKIP LOCKED`; a
+  crashed server's row is released automatically. The open page drives its batch, so no worker process is needed. Limits hold across API instances. No Redis to run.
 - **Sessions.** 15-minute access tokens, plus single-use refresh tokens in an HttpOnly, SameSite=Strict cookie,
   stored hashed. Replaying a used token revokes the whole session. Accounts are checked on every request, so
   disabling one takes effect at once.

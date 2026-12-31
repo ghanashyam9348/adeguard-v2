@@ -353,7 +353,7 @@ export interface paths {
         put?: never;
         /**
          * Create Batch
-         * @description Queue narratives for the background worker and return at once.
+         * @description Store narratives and return at once. POST /batches/{id}/work then processes them.
          */
         post: operations["create_batch_api_batches_post"];
         delete?: never;
@@ -373,6 +373,28 @@ export interface paths {
         get: operations["get_batch_api_batches__batch_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Work On Batch
+         * @description Process narratives for a few seconds. Call again until none are pending.
+         *
+         *     This needs no process that runs all the time, which free hosts do not offer.
+         */
+        post: operations["work_on_batch_api_batches__batch_id__work_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1787,6 +1809,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BatchDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    work_on_batch_api_batches__batch_id__work_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
